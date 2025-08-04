@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AuthRequest;
 use App\Http\Resources\AuthResponseResources;
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Http\Services\UserService;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use PHPOpenSourceSaver\JWTAuth\Exceptions\TokenExpiredException;
@@ -33,59 +35,30 @@ class AuthController extends Controller
     }
 
 
-
-    public function register(Request $request)
+    public function register(AuthRequest $request, UserService $userService)
     {
-        // validate the incoming request
-        // set every field as required
-        // set email field so it only accept the valid email format
+        $validatedData = $request->validated();
 
-        $messages = [
-            'required' => ':Attribute harus diisi.',
-            'email' => 'Isi :attribute dengan format yang benar',
-            'numeric' => 'Isi :attribute dengan angka'
-        ];
+        $user = $userService->UserAuth($validatedData);
 
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|min:2|max:255',
-            'email' => 'required|string|email:rfc,dns|max:255|unique:users',
-            'password' => 'required|string|min:6|max:255',
-        ], $messages);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'status' => 'error',
-                'errors' => $validator->messages()
-            ], 422)->pretty();
-        }
-        // if the request valid, create user
-
-        // return the response as json 
         return new AuthResponseResources([
             'auth' => 'Register',
             'status' => 'Register Berhasil',
-
+            'user' => $user,
         ]);
     }
 
-    public function login(Request $request)
+
+    public function login(AuthRequest $request)
     {
-        $messages = [
-            'required' => ':Attribute harus diisi.',
-            'email' => 'Isi :attribute dengan format yang benar',
-            'numeric' => 'Isi :attribute dengan angka'
-        ];
 
-        $validator = Validator::make($request->all(), [
-            'email' => 'required|string',
-            'password' => 'required|string',
-        ], $messages);
+        $user = $request->validated();
 
-        if ($validator->fails()) {
+        if (!auth()->attempt($user)) {
             return response()->json([
                 'status' => 'error',
-                'errors' => $validator->messages()
-            ], 422)->pretty();
+                'message' => $user->errors()
+            ], 401, [], JSON_PRETTY_PRINT);
         }
 
         $userEmail = User::where('email', $request->email)->first();
@@ -96,7 +69,6 @@ class AuthController extends Controller
 
             ]);
         }
-
 
         $token = auth()->attempt([
             'email' => $request->email,
@@ -112,6 +84,7 @@ class AuthController extends Controller
 
         return new AuthResponseResources([
             'auth' => 'Login',
+            'credentials' => $user,
             'status' => 'Login Berhasil',
 
         ]);
@@ -123,7 +96,7 @@ class AuthController extends Controller
     {
         try {
             JWTAuth::invalidate(JWTAuth::getToken()); // meng-invalidate token saat ini
-            return response()->json(['message' => 'Logout berhasil']);
+            return response()->json(['message' => 'Logout berhasil'], 200);
         } catch (\Exception $e) {
             return response()->json(['error' => 'Gagal logout atau token tidak valid'], 401);
         }

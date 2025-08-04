@@ -1,9 +1,6 @@
 <?php
 
-ini_set('max_execution_time', 300);
-use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
-
 define('LARAVEL_START', microtime(true));
 
 // Determine if the application is in maintenance mode...

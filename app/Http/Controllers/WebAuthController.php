@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\AuthRequest;
 use App\Http\Resources\BaseResponseResource;
 use App\Models\User;
 use Illuminate\Container\Attributes\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
 
@@ -16,42 +18,88 @@ class WebAuthController extends Controller
     /**
      * Display a listing of the resource.
      */
-public function index()
-{
-    if (!Session::has('user')) {
-        // Jika belum login, redirect ke halaman login
-        return view('Pages/Auth/login');
+    public function index(Request $request)
+    {
+
+        if ($request->routeIs('home')) {
+            $token = $request->query('token');
+            $hasil_log = $request->query('hasil_log');      
+            $user = $request->query('user');
+            $nama_lengkap = $request->query('nama_lengkap');
+            if (!$token) {
+                return view('Pages/Auth/login');
+            }
+            return view('Pages/home', compact('user', 'token', 'hasil_log', 'nama_lengkap'));
+        } elseif ($request->routeIs('register')) {
+            return view('Pages/Auth/register');
+        } else {
+            return view('Pages/Auth/login');
+        }
     }
 
-    // Jika sudah login, ambil data user dari session dan tampilkan halaman home
+    public function store(AuthRequest $request)
+    {
 
-    return view('Pages/home', compact('user'));
-}
+        if ($request->routeIs('login.submit')) {
+            $internalRequest = Request::create('/api/login', 'POST', [
+                'email' => $request->email,
+                'password' => $request->password,
+            ]);
+        } else {
+            $internalRequest = Request::create('/api/register', 'POST', [
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => $request->password,
+            ]);
+        }
 
+        $response = Route::dispatch($internalRequest);
+        $responseBody = json_decode($response->getContent(), true);
 
-    /**
-     * Store a newly created resource in storage.
-     */public function store(Request $request)
-{
-    $response = Http::post('http://127.0.0.1:8000/api/login', [
-        'email' => $request->email,
-        'password' => $request->password,
-    ]);
+        // Cek jika login berhasil
+        if ($response->status() === 200 && !empty($responseBody['data'])) {
+            if ($request->routeIs('login.submit')) {
+                Session::put('token', $responseBody['data']['access_token']['token']);
+                Session::put('user', $responseBody['data']['user']);
 
-    if ($response->successful()) {
-        $data = $response->json();
-        Session::put('access_token', $data['access_token']);
-        Session::put('user', $data['user']);
+                $tokens = $responseBody['data']['access_token']['token'];
+                $users = $responseBody['data']['user'];
+                logger()->info($responseBody);
+                return redirect()->route('home', [
+                    'token' => $tokens,
+                    'user' => trim(json_encode($users), '"'),
+                ]);
+            } elseif ($request->routeIs('register.submit')) {
+                logger()->info($responseBody);
+                return redirect()->route(
+                    'login'
+                );
+            }
+        }
 
-        return redirect()->route('home');
-    } else {
-        Log::error('API Login Gagal', [
-            'status' => $response->status(),
-            'body' => $response->body()
-        ]);
-        return back()->with('error', 'Login gagal: ' . $response->body());
+        return back()->withErrors(['email' => 'Login gagal']);
     }
-}
+
+
+    public function logout(Request $request)
+    {
+        $internalRequest = Request::create('/api/logout', 'POST');
+
+        $internalRequest->headers->set('Authorization', 'Bearer ' . $request->token);
+
+        $response = Route::dispatch($internalRequest);
+        $responseBody = json_decode($response->getContent(), true);
+
+        // Cek jika login berhasil
+        if ($response->status() === 200 && isset($responseBody['message'])) {
+            Session::forget(['token', 'user']);
+
+            logger()->info($responseBody);
+            return redirect()->route('login');
+        }
+
+        return back()->withErrors(['email' => 'Login gagal']);
+    }
 
     /**
      * Display the specified resource.
