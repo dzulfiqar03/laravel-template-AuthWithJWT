@@ -41,10 +41,12 @@ class AuthController extends Controller
 
         $user = $userService->UserAuth($validatedData);
 
-        return new AuthResponseResources([
-            'auth' => 'Register',
-            'status' => 'Register Berhasil',
+        return response()->json([
+        'status' => true,
+        'message' => 'Registrasi berhasil',
+        'data' => [
             'user' => $user,
+        ]
         ]);
     }
 

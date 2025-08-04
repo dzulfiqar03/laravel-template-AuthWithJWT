@@ -1,0 +1,15 @@
+# Dockerfile-python
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install dependencies
+COPY resources/python/requirement.txt .
+RUN pip install --no-cache-dir -r requirement.txt
+
+# Copy source
+COPY resources/python/ .
+
+EXPOSE 5050
+
+CMD ["python", "app.py"]

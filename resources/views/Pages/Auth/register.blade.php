@@ -23,8 +23,7 @@
                         @endif
 
                         <form method="POST" action="{{ route('register.submit') }}">
-                            @csrf
-
+                            <input type='hidden' name='_token' value='{{ csrf_token() }}'>
                             <div class="mb-3">
                                 <label for="name" class="form-label">name</label>
                                 <input type="text" class="form-control @error('name') is-invalid @enderror"

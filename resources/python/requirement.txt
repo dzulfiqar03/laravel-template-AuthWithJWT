@@ -1,0 +1,8 @@
+Flask
+selenium
+webdriver-manager
+beautifulsoup4
+pandas
+lxml
+openpyxl
+flask_cors
