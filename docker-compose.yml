@@ -14,15 +14,15 @@ services:
     depends_on:
     - mysql
 
-  python-api:
+  python_api:
     build:
       context: .
       dockerfile: Dockerfile-python
-    container_name: python-api
+    container_name: python_api
     ports:
       - "5050:5050"
-    volumes:
-      - ./resources/python:/app
+    networks:
+      - app_network
 
 
   mysql:
@@ -65,6 +65,8 @@ services:
 
 networks:
   laravel:
+  app_network:
+    driver: bridge
 
 volumes:
   mysql_data:

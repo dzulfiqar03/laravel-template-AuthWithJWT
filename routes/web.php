@@ -19,3 +19,4 @@ Route::post('/logout', [WebAuthController::class, 'logout'])->name('logout.submi
 
 Route::get('/scrapping', [ScrappingController::class, 'index'])->name('scraping.form');
 Route::post('/run-script', [ScrappingController::class, 'run'])->name('scraping.run');
+
